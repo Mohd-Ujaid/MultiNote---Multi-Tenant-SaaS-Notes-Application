@@ -26,7 +26,7 @@ DbService.testConnection().then(connected => {
 // Middleware
 app.use(cors({
   origin: process.env.NODE_ENV === 'production'
-    ? ['https://multinote-frontend.vercel.app', 'https://multinote.vercel.app']
+    ? ["https://multi-note-multi-tenant-saa-s-notes.vercel.app/"]
     : 'http://localhost:3000',
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization'],
