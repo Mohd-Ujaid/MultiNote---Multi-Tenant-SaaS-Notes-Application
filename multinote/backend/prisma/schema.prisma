@@ -1,0 +1,95 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  MEMBER
+}
+
+enum Plan {
+  FREE
+  PRO
+}
+
+// Tenant model (Organizations)
+model Tenant {
+  id                String             @id @default(uuid())
+  name              String
+  slug              String             @unique
+  plan              Plan               @default(FREE)
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  notes             Note[]
+  userOrganizations UserOrganization[]
+
+  // Direct relation for active users (backward compatibility)
+  users User[]
+}
+
+// User model
+model User {
+  id                 String             @id @default(uuid())
+  email              String             @unique
+  password           String
+  firstName          String?
+  lastName           String?
+  phone              String?
+  timezone           String?
+  language           String?            @default("en")
+  emailNotifications Boolean            @default(true)
+  marketingEmails    Boolean            @default(false)
+  lastLogin          DateTime?
+  loginStreak        Int                @default(0)
+  role               Role               @default(MEMBER) // Direct role field added
+  tenantId           String? // Current active organization
+  tenant             Tenant?            @relation(fields: [tenantId], references: [id])
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+  notes              Note[]
+  userOrganizations  UserOrganization[]
+
+  @@index([tenantId])
+}
+
+// Junction table for User-Organization many-to-many relationship
+model UserOrganization {
+  id        String   @id @default(uuid())
+  userId    String
+  tenantId  String
+  role      Role     @default(MEMBER)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, tenantId])
+  @@index([userId])
+  @@index([tenantId])
+}
+
+// Note model
+model Note {
+  id        String   @id @default(uuid())
+  title     String
+  content   String
+  category  String?
+  tenantId  String
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([tenantId])
+  @@index([userId])
+}
